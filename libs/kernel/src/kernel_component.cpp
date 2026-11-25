@@ -39,6 +39,7 @@
 #include <exception>
 #include <list>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -332,6 +333,35 @@ protected:  // methods implementation
   [[nodiscard]] NetworkFootprint getRuntimeNetworkFootprintImpl() const final
   {
     return kernelImpl_->getRuntimeNetworkFootprint();
+  }
+
+  [[nodiscard]] RuntimePacing getRuntimePacingImpl() const final
+  {
+    RuntimePacing pacing {};
+    if (kernelImpl_->supportsSleepFactor())
+    {
+      pacing.sleepFactor = SleepFactor {kernelImpl_->getSleepFactor()};
+    }
+    pacing.timeCompression = TimeCompression {kernelImpl_->getTimeCompression()};
+    return pacing;
+  }
+
+  void setSleepFactorImpl(SleepFactor factor) final
+  {
+    if (!factor.isValid())
+    {
+      throw std::invalid_argument("sleepFactor must be valid");
+    }
+    kernelImpl_->setSleepFactor(factor.get());
+  }
+
+  void setTimeCompressionImpl(TimeCompression compression) final
+  {
+    if (!compression.isValid())
+    {
+      throw std::invalid_argument("timeCompression must be valid");
+    }
+    kernelImpl_->setTimeCompression(compression.get());
   }
 
 private:
