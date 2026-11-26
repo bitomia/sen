@@ -22,7 +22,7 @@ COMPONENTS = tuple(sorted(p.parent.name for p in (Path(__file__).parent / "compo
 
 # Components enabled by `mode=basic`. `mode=full` enables every COMPONENT;
 # `mode=barebones` enables none.
-_BASIC_COMPONENTS = frozenset({"shell", "term", "ether"})
+_BASIC_COMPONENTS = frozenset({"shell", "term", "ether", "logmaster", "jsonrpc"})
 
 
 class SenConan(ConanFile):
@@ -49,7 +49,7 @@ class SenConan(ConanFile):
     # Conan-level component selection is `mode` only - per-component would explode
     # package_id. CMake-level `-DSEN_BUILD_<COMP>=OFF` is the per-component override.
     options = {
-        "mode": ["barebones", "basic", "full"],  # barebones: no components, basic: shell + ether
+        "mode": ["barebones", "basic", "full"],  # barebones: no components, basic: shell + ether + logmaster
         "with_examples": [True, False],
         "with_tests": [True, False],
         "with_clang_tidy": [True, False],
@@ -107,8 +107,8 @@ class SenConan(ConanFile):
         self.tool_requires("cmake/3.31.10")
         self.tool_requires("ninja/1.13.2")
         self.test_requires("gtest/1.17.0")
-        # Benchmarks belong to the full build, so the dependency is fetched only there.
-        if str(self.options.mode) == "full":
+        # Benchmarks belong to the full build with tests, so the dependency is fetched only there.
+        if str(self.options.mode) == "full" and self.options.with_tests:
             self.test_requires("benchmark/1.9.5")
         if self.options.with_docs:
             self.tool_requires("doxygen/[>=1.15.0]")
@@ -241,6 +241,10 @@ class SenConan(ConanFile):
 
     def set_version(self):
         """Defines the version number that should be used."""
+        explicit_version = getenv("SEN_VERSION")
+        if explicit_version:
+            self.version = explicit_version
+            return
         # A worktree and a submodule have `.git` as a file naming the real git directory, which
         # git resolves on its own, so presence is the test and not directory-ness.
         if exists(join(self.recipe_folder, ".git")):
@@ -306,9 +310,10 @@ class SenConan(ConanFile):
         tc.cache_variables["SEN_RELEASE_SYMBOLS"] = "ON" if self.options.with_release_symbols else "OFF"
         tc.cache_variables["SEN_BUILD_DOCS"] = "ON" if self.options.with_docs else "OFF"
         tc.cache_variables["SEN_OPTIMIZED_DEBUG"] = "ON" if self.options.with_optimized_debug else "OFF"
-        # Available in the full build, built only when asked for: the benchmark targets
+        # Available in the full build with tests, built only when asked for: the benchmark targets
         # are left out of the default one. -DSEN_BUILD_BENCHMARKS=OFF turns them off.
-        tc.cache_variables["SEN_BUILD_BENCHMARKS"] = "ON" if str(self.options.mode) == "full" else "OFF"
+        with_benchmarks = str(self.options.mode) == "full" and self.options.with_tests
+        tc.cache_variables["SEN_BUILD_BENCHMARKS"] = "ON" if with_benchmarks else "OFF"
         tc.cache_variables["SEN_USE_SANITIZER"] = {
             "none": "None",
             "address": "ASanUBSan",
