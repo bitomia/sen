@@ -11,6 +11,7 @@ include_guard()
 # is currently unavailable for download in Conan.
 
 include(FetchContent)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 FetchContent_Declare(
   xenium
@@ -20,7 +21,7 @@ FetchContent_Declare(
   # change underneath us silently.
   URL_HASH SHA256=05da5e15c4bd600ebd3b5e999a138f39fe8b1a322da899555cd66c4996168d0e
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-  PATCH_COMMAND ${CMAKE_COMMAND} -E env python3 ${CMAKE_CURRENT_LIST_DIR}/patch_xenium.py <SOURCE_DIR>
+  PATCH_COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/patch_xenium.py <SOURCE_DIR>
 )
 
 FetchContent_GetProperties(xenium)
